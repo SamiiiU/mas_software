@@ -69,6 +69,16 @@ public class CoreTests
         Assert.Contains(QueuingModels.MM1(.1, .125).Steps, s => s == "P0 = 1 - Rho = 1 - 0.8 = 0.2");
     }
 
+    // Ca and Cs from standard deviations: C = sd / mean = sd x rate
+    [Fact]
+    public void CvFromStandardDeviation()
+    {
+        Assert.Equal(1, Formulas.CvFromSd(10, .1), 12);                 // exponential: sd = mean
+        var p = Dataset.Analyse(Arr, Svc);
+        Assert.Equal(p.Ca, Formulas.CvFromSd(p.SdInterArrival, p.Lambda), 12);
+        Assert.Equal(p.Cs, Formulas.CvFromSd(p.SdService, p.Mu), 12);
+    }
+
     [Fact]
     public void LittlesLaw()
     {

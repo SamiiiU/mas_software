@@ -12,8 +12,8 @@ export function ModelsTab({ params }: { params: Params | null }) {
   const [form, setForm] = useState({
     lambda: short(params?.lambda ?? 0.1),
     mu: short(params?.mu ?? 0.125),
-    ca: short(params?.ca ?? 1),
-    cs: short(params?.cs ?? 1),
+    sdA: short(params?.sdInterArrival ?? 10),  // standard deviation of inter-arrival times
+    sdS: short(params?.sdService ?? 8),        // standard deviation of service times
     c: "2",
   });
   const [models, setModels] = useState<ModelAnswer[]>([]); // one answer per model
@@ -25,8 +25,8 @@ export function ModelsTab({ params }: { params: Params | null }) {
 
   async function run(auto = false) {
     try {
-      const request = { lambda: val(form.lambda, "Lambda"), mu: val(form.mu, "Mu"), ca: val(form.ca, "Ca"), cs: val(form.cs, "Cs"), c: whole(form.c, "Servers") };
-      const loading = ["Calculating queuing models", `Lambda = ${form.lambda}, Mu = ${form.mu}`, `Ca = ${form.ca}, Cs = ${form.cs}, servers = ${form.c}`, "M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c"];
+      const request = { lambda: val(form.lambda, "Lambda"), mu: val(form.mu, "Mu"), sdA: val(form.sdA, "SD of inter-arrival"), sdS: val(form.sdS, "SD of service"), c: whole(form.c, "Servers") };
+      const loading = ["Calculating queuing models", `Lambda = ${form.lambda}, Mu = ${form.mu}`, `SD inter-arrival = ${form.sdA}, SD service = ${form.sdS}, servers = ${form.c}`, "M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c"];
 
       await go(auto ? null : loading, async () => {
         const answers = await api<ModelAnswer[]>("models", request);
@@ -53,10 +53,11 @@ export function ModelsTab({ params }: { params: Params | null }) {
         <div className="row">
           <Field label="Lambda" value={form.lambda} onChange={set("lambda")} />
           <Field label="Mu (one server)" value={form.mu} onChange={set("mu")} />
-          <Field label="Ca" value={form.ca} onChange={set("ca")} />
-          <Field label="Cs" value={form.cs} onChange={set("cs")} />
+          <Field label="SD of inter-arrival (σa)" value={form.sdA} onChange={set("sdA")} />
+          <Field label="SD of service (σs)" value={form.sdS} onChange={set("sdS")} />
           <Field label="Servers c (multi)" value={form.c} onChange={set("c")} />
         </div>
+        <p className="note">SD = standard deviation. Ca = σa x Lambda and Cs = σs x Mu are calculated for you (C = SD / mean).</p>
         {loader}
         <button onClick={() => run()}>Calculate</button>
         <ErrorBox text={error} />

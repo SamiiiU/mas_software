@@ -1,7 +1,7 @@
 // Talks to the C# program, plus small helpers for numbers and times.
 // The UI only displays results. All calculations are done by the C# API.
 export type Data = { arrivals: number[]; service: number[] };
-export type Params = { lambda: number; mu: number; ca: number; cs: number; meanInterArrival: number; meanService: number };
+export type Params = { lambda: number; mu: number; ca: number; cs: number; sdInterArrival: number; sdService: number; meanInterArrival: number; meanService: number };
 export type Model = { lq: number; wq: number; w: number; l: number; rho: number; idle: number; isApproximation: boolean; steps: string[]; model: string };
 export type ModelAnswer = { name: string; result: Model | null; error: string | null };
 export type Chi = {

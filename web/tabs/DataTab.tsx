@@ -100,6 +100,8 @@ export function DataTab({ data, params, changeData }: Props) {
             ["Cs", num(params.cs)],
             ["Mean inter-arrival", num(params.meanInterArrival)],
             ["Mean service", num(params.meanService)],
+            ["SD inter-arrival", num(params.sdInterArrival)],
+            ["SD service", num(params.sdService)],
           ]} />
         </Card>
       )}

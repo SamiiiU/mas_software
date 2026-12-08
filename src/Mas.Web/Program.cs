@@ -39,19 +39,24 @@ app.MapPost("/api/cdf", (HistInput q) => CdfTable.Build(q.Data ?? []));
 
 // ===== Queuing models =====
 // Each model answers on its own, so one unstable model does not hide the others
-app.MapPost("/api/models", (ModelInput q) => new[]
+// The screen sends standard deviations; Ca and Cs are worked out here and shown as the first steps
+app.MapPost("/api/models", (ModelInput q) =>
 {
-    Try("M/M/1", () => QueuingModels.MM1(q.Lambda, q.Mu)),
-    Try("M/G/1", () => QueuingModels.MG1(q.Lambda, q.Mu, q.Cs)),
-    Try("G/G/1", () => QueuingModels.GG1(q.Lambda, q.Mu, q.Ca, q.Cs)),
-    Try("M/M/c", () => QueuingModels.MMc(q.Lambda, q.Mu, q.C)),
-    Try("M/G/c", () => QueuingModels.MGc(q.Lambda, q.Mu, q.C, q.Cs)),
-    Try("G/G/c", () => QueuingModels.GGc(q.Lambda, q.Mu, q.C, q.Ca, q.Cs)),
+    var (ca, cs, caStep, csStep) = Variation(q);
+    return new[]
+    {
+        Try("M/M/1", () => QueuingModels.MM1(q.Lambda, q.Mu)),
+        Try("M/G/1", () => QueuingModels.MG1(q.Lambda, q.Mu, cs), csStep),
+        Try("G/G/1", () => QueuingModels.GG1(q.Lambda, q.Mu, ca, cs), caStep, csStep),
+        Try("M/M/c", () => QueuingModels.MMc(q.Lambda, q.Mu, q.C)),
+        Try("M/G/c", () => QueuingModels.MGc(q.Lambda, q.Mu, q.C, cs), csStep),
+        Try("G/G/c", () => QueuingModels.GGc(q.Lambda, q.Mu, q.C, ca, cs), caStep, csStep),
+    };
 });
 
 // ===== Graphs =====
 app.MapPost("/api/histogram", (HistInput q) => ChartData.Histogram(q.Data, q.Classes));
-app.MapPost("/api/curve", (ModelInput q) => ChartData.WaitCurve(q.Mu, q.Ca, q.Cs, q.C));
+app.MapPost("/api/curve", (ModelInput q) => { var (ca, cs, _, _) = Variation(q); return ChartData.WaitCurve(q.Mu, ca, cs, q.C); });
 
 // ===== Chi-square =====
 app.MapPost("/api/chi", (ChiInput q) => q.Kind switch
@@ -110,10 +115,21 @@ static int[]? PriorityList(int n, PrioritySetting? p) => p == null ? null : Gene
 // Builds an LCG from the settings sent by the screens
 static Lcg New(LcgSetting s) => new(s.Seed, s.A, s.C, s.M);
 
-// Runs one model; an error becomes a message instead of stopping the others
-static ModelAnswer Try(string name, Func<QueuingResult> run)
+// Ca and Cs from the standard deviations, with the working
+static (double Ca, double Cs, string CaStep, string CsStep) Variation(ModelInput q)
 {
-    try { return new(name, run(), null); }
+    if (!(q.SdA >= 0 && q.SdA <= 1e6) || !(q.SdS >= 0 && q.SdS <= 1e6))
+        throw new ArgumentException("Standard deviations must be between 0 and 1,000,000.");
+    double ca = Formulas.CvFromSd(q.SdA, q.Lambda), cs = Formulas.CvFromSd(q.SdS, q.Mu);
+    string f(double x) => x.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+    return (ca, cs, $"{Formulas.TextCa} = {f(q.SdA)} x {f(q.Lambda)} = {f(ca)}", $"{Formulas.TextCs} = {f(q.SdS)} x {f(q.Mu)} = {f(cs)}");
+}
+
+// Runs one model; an error becomes a message instead of stopping the others.
+// "first" are extra steps shown before the model's own steps (Ca and Cs).
+static ModelAnswer Try(string name, Func<QueuingResult> run, params string[] first)
+{
+    try { var r = run(); return new(name, r with { Steps = first.Concat(r.Steps).ToArray() }, null); }
     catch (ArgumentException ex) { return new(name, null, ex.Message); }
 }
 
@@ -121,7 +137,7 @@ record ModelAnswer(string Name, QueuingResult? Result, string? Error);
 record TextInput(string? Text);
 record HistInput(double[] Data, int Classes);
 record DataInput(double[] Arrivals, double[] Service);
-record ModelInput(double Lambda, double Mu, double Ca, double Cs, int C);
+record ModelInput(double Lambda, double Mu, double SdA, double SdS, int C);
 record ChiInput(string Kind, double[] Data, double A, double B, int Classes, double[]? Upper, double Interval, double Alpha);
 record ReplayInput(double[] Arrivals, double[] Service, int C, double? Opening, PrioritySetting? Priority);
 record SimInput(int N, int C, int Runs, TimeSetting Arrival, TimeSetting Service, LcgSetting ArrivalLcg, LcgSetting ServiceLcg, PrioritySetting? Priority);

@@ -3,7 +3,8 @@ using MathNet.Numerics.Statistics;
 
 namespace Mas.Core;
 
-public record Parameters(double Lambda, double Mu, double Ca, double Cs, double MeanInterArrival, double MeanService);
+public record Parameters(double Lambda, double Mu, double Ca, double Cs, double MeanInterArrival, double MeanService,
+    double SdInterArrival, double SdService);
 
 public static class Dataset
 {
@@ -17,7 +18,8 @@ public static class Dataset
             throw new ArgumentException("Service times must be greater than 0.");
         double ma = gaps.Mean(), ms = service.Mean();
         if (!(ma > 0)) throw new ArgumentException("Arrivals cannot all be at the same time.");
-        return new(Formulas.Rate(ma), Formulas.Rate(ms), Formulas.CoefficientOfVariation(gaps.StandardDeviation(), ma), Formulas.CoefficientOfVariation(service.StandardDeviation(), ms), ma, ms);
+        double sa = gaps.StandardDeviation(), ss = service.StandardDeviation();
+        return new(Formulas.Rate(ma), Formulas.Rate(ms), Formulas.CoefficientOfVariation(sa, ma), Formulas.CoefficientOfVariation(ss, ms), ma, ms, sa, ss);
     }
 
     // Arrivals in each full interval, starting at the first arrival (for the Poisson test)

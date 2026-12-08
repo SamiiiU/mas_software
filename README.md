@@ -20,7 +20,7 @@ data -> chi-square test -> six queuing models -> simulation -> comparison
 |---|---|
 | **Data** | Edit the table, upload or download CSV, see Lambda, Mu, Ca, Cs, histograms and CDF tables (probability, cumulative probability, random number ranges) |
 | **Chi-square** | Test Poisson (times or counts), Uniform or Normal: bins, observed, expected, result |
-| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working |
+| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working; you enter standard deviations and Ca = σa λ, Cs = σs μ are calculated |
 | **Simulation** | With or without priority; LCG random numbers or dataset replay; customer table, event log, Gantt chart, graphs (wait, inter-arrival vs time, turnaround, queue length), animated replay |
 | **Compare** | Simulation against the formula, with 95% confidence intervals |
 | **About** | The course, why the software is useful, a user manual and the group members |
@@ -94,7 +94,9 @@ dotnet run --no-launch-profile --urls http://localhost:5199
    is below the critical value, H0 is accepted (statistically, "not rejected").
    A warning appears when expected counts are below 5.
 3. **Models:** M means Poisson arrivals or exponential service; G means any
-   distribution. `c` is the number of servers. Click **Calculate**.
+   distribution. Enter Lambda, Mu, the standard deviations of inter-arrival and service
+   times (σa, σs) and `c`, the number of servers. Ca = σa x Lambda and Cs = σs x Mu are
+   calculated and shown in the steps. Click **Calculate**.
 4. **Simulation:** choose **Random numbers** or **Replay the dataset**, the number of
    servers, and **Queue discipline**: without priority (FCFS) or with priority. Then click
    **Run simulation**. Press **Play simulation** above the Gantt chart to watch it.
@@ -219,7 +221,7 @@ program must start from inside `publish`. It stores no uploaded data.
 
 **Done:** six screens (Data, Chi-square, Models, Simulation, Compare, About), all six
 models, chi-square, LCG, DES with and without priority, Gantt charts, graphs (wait,
-inter-arrival vs time, turnaround, queue length), CDF tables, animations, light theme, desktop app, 29 automated tests.
+inter-arrival vs time, turnaround, queue length), CDF tables, animations, light theme, desktop app, 30 automated tests.
 
 **Left:** hosting, final report.
 

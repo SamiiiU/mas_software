@@ -44,6 +44,12 @@ public static class Formulas
     // C = standard deviation / mean
     public static double CoefficientOfVariation(double sd, double mean) => sd / mean;
 
+    // From a standard deviation and a rate (mean = 1 / rate):
+    //   Ca = Sigma_a / E(A) = Sigma_a x Lambda,   Cs = Sigma_s / E(S) = Sigma_s x Mu
+    public const string TextCa = "Ca = Sigma_a / E(A) = Sigma_a x Lambda";
+    public const string TextCs = "Cs = Sigma_s / E(S) = Sigma_s x Mu";
+    public static double CvFromSd(double sd, double rate) => sd * rate;
+
     // ===== 2. Single server =====
 
     // M/M/1:  Lq = Rho^2 / (1 - Rho)
