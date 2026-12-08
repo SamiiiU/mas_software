@@ -69,23 +69,6 @@ public class CoreTests
         Assert.Contains(QueuingModels.MM1(.1, .125).Steps, s => s == "P0 = 1 - Rho = 1 - 0.8 = 0.2");
     }
 
-    // Cost model: ETC = C1 x + C2 Ls (lambda 0.5, mu 0.2, so at least 3 servers)
-    [Fact]
-    public void CostModel()
-    {
-        Assert.Equal(30 + 5 * 6.011236, Formulas.Etc(10, 3, 5, 6.011236), 9);
-        var rows = ChartData.CostTable(.5, .2, 1, 1, "MMc", 10, 5);
-        Assert.Equal(3, rows[0].Servers); Assert.Equal(10, rows.Length);
-        Assert.Equal(10 * 3 + 5 * QueuingModels.MMc(.5, .2, 3).L, rows[0].Etc, 9);
-        Assert.Single(rows, r => r.Cheapest);
-        Assert.Equal(rows.Min(r => r.Etc), rows.Single(r => r.Cheapest).Etc);
-        Assert.Equal(12, rows.Last().Servers);   // c = 3 to 12
-        Assert.True(ChartData.CostTable(.5, .2, 1, 1, "MMc", 0, 5).Last().Cheapest);   // free servers: most servers is cheapest
-        Assert.True(ChartData.CostTable(.5, .2, 1, 1, "MMc", 1000, 5).First().Cheapest); // costly servers: fewest is cheapest
-        Assert.Throws<ArgumentException>(() => ChartData.CostTable(.5, .2, 1, 1, "MMc", -1, 5));
-        Assert.Throws<ArgumentException>(() => ChartData.CostTable(.5, .2, 1, 1, "XYZ", 1, 5));
-    }
-
     [Fact]
     public void LittlesLaw()
     {

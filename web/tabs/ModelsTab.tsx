@@ -1,10 +1,10 @@
 "use client";
 // Models tab: the six queuing models, their steps, and graphs comparing them.
 import { useState } from "react";
-import { api, num, short, val, whole, type CostRow, type Curve, type ModelAnswer, type Params } from "@/lib/api";
-import { Card, ErrorBox, Field, Select, Table, Tiles } from "@/components/ui";
+import { api, num, short, val, whole, type Curve, type ModelAnswer, type Params } from "@/lib/api";
+import { Card, ErrorBox, Field, Select, Table } from "@/components/ui";
 import { useLoading } from "@/components/loading";
-import { Bars, Lines, MultiLines } from "@/components/charts";
+import { Bars, MultiLines } from "@/components/charts";
 import { useRunOnOpen } from "@/components/shared";
 
 export function ModelsTab({ params }: { params: Params | null }) {
@@ -101,59 +101,6 @@ export function ModelsTab({ params }: { params: Params | null }) {
         </Card>
       )}
 
-      <CostModel form={form} />
-    </>
-  );
-}
-
-// ---------- Cost model: ETC = C1 x + C2 Ls ----------
-function CostModel({ form }: { form: { lambda: string; mu: string; ca: string; cs: string } }) {
-  const [cost, setCost] = useState({ c1: "10", c2: "5", model: "MMc" });
-  const [rows, setRows] = useState<CostRow[]>([]);
-  const [error, setError] = useState("");
-  const { go, loader, id } = useLoading();
-  const set = (key: keyof typeof cost) => (value: string) => { setCost({ ...cost, [key]: value }); setRows([]); };
-  const name = { MMc: "M/M/c", MGc: "M/G/c", GGc: "G/G/c" }[cost.model];
-
-  async function run() {
-    try {
-      const request = { lambda: val(form.lambda, "Lambda"), mu: val(form.mu, "Mu"), ca: val(form.ca, "Ca"), cs: val(form.cs, "Cs"), model: cost.model, c1: val(cost.c1, "C1"), c2: val(cost.c2, "C2") };
-      await go(["Calculating the cost model", `ETC = C1 x + C2 Ls for ${name}`, `C1 = ${cost.c1} per server, C2 = ${cost.c2} per customer`, "Finding the cheapest number of servers"], async () => {
-        const answer = await api<CostRow[]>("cost", request);
-        return () => { setRows(answer); setError(""); };
-      });
-    } catch (e) {
-      setRows([]);
-      setError((e as Error).message);
-    }
-  }
-
-  const best = rows.find((r) => r.cheapest);
-  return (
-    <>
-      <Card title="Cost model">
-        <p className="note">ETC = C1 x + C2 Ls. x = number of servers, C1 = cost of one server per unit time, Ls = average number of customers in the system, C2 = cost of one customer in the system per unit time. Uses Lambda, Mu, Ca and Cs from above.</p>
-        <div className="row">
-          <Field label="C1 (cost per server)" value={cost.c1} onChange={set("c1")} />
-          <Field label="C2 (cost per customer)" value={cost.c2} onChange={set("c2")} />
-          <Select label="Model" value={cost.model} onChange={set("model")} options={[["MMc", "M/M/c"], ["MGc", "M/G/c"], ["GGc", "G/G/c"]]} />
-        </div>
-        {loader}
-        <button onClick={() => run()}>Find cheapest servers</button>
-        <ErrorBox text={error} />
-      </Card>
-
-      {best && (
-        <Card key={`cost${id}`} title={`Cost for each number of servers (${name})`}>
-          <Tiles items={[["Cheapest number of servers", String(best.servers)], ["Lowest ETC", num(best.etc, 2)], ["Ls at that point", num(best.ls)]]} />
-          <Table
-            head={["Servers x", "Rho", "Ls", "C1 x", "C2 Ls", "ETC", ""]}
-            rows={rows.map((r) => [r.servers, num(r.rho), num(r.ls), num(r.serverCost, 2), num(r.waitingCost, 2), num(r.etc, 2), r.cheapest ? "Cheapest" : ""])}
-          />
-          <Lines label="Total cost against number of servers" data={rows.map((r) => ({ Servers: r.servers, ETC: r.etc }))} x="Servers" y="ETC" format={(x) => num(x, 0)} />
-          <p className="note">More servers raise the server cost (C1 x) but shorten the queue, which lowers the waiting cost (C2 Ls). The cheapest number of servers balances the two.</p>
-        </Card>
-      )}
     </>
   );
 }

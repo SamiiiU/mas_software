@@ -20,7 +20,7 @@ data -> chi-square test -> six queuing models -> simulation -> comparison
 |---|---|
 | **Data** | Edit the table, upload or download CSV, see Lambda, Mu, Ca, Cs and histograms |
 | **Chi-square** | Test Poisson (times or counts), Uniform or Normal: bins, observed, expected, result |
-| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working; cost model ETC = C1 x + C2 Ls to find the cheapest number of servers |
+| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working |
 | **Simulation** | With or without priority; LCG random numbers or dataset replay; customer table, event log, Gantt chart, graphs (wait, inter-arrival vs time, turnaround, queue length), animated replay |
 | **Compare** | Simulation against the formula, with 95% confidence intervals |
 | **About** | The course, why the software is useful, a user manual and the group members |
@@ -87,9 +87,6 @@ dotnet run --no-launch-profile --urls http://localhost:5199
    A warning appears when expected counts are below 5.
 3. **Models:** M means Poisson arrivals or exponential service; G means any
    distribution. `c` is the number of servers. Click **Calculate**.
-   **Cost model:** enter C1 (cost of one server) and C2 (cost of one customer in the
-   system), choose M/M/c, M/G/c or G/G/c, and click **Find cheapest servers**. It shows
-   ETC = C1 x + C2 Ls for each number of servers and marks the cheapest.
 4. **Simulation:** choose **Random numbers** or **Replay the dataset**, the number of
    servers, and **Queue discipline**: without priority (FCFS) or with priority. Then click
    **Run simulation**. Press **Play simulation** above the Gantt chart to watch it.
@@ -186,7 +183,6 @@ records at the end of `Program.cs`.
 | G/G/1 | Marchal approximation (course notes) |
 | M/G/c | Wq(M/M/c) x (1 + Cs^2) / 2, approximation (formula sheet) |
 | G/G/c | Wq(M/M/c) x (Ca^2 + Cs^2) / 2, approximation (formula sheet) |
-| Cost model | ETC = C1 x + C2 Ls, for each stable number of servers |
 | Random numbers | LCG: X(n+1) = (aX + c) mod m |
 | Times | Poisson (exponential times), Uniform, Normal |
 | DES | Event list, one queue, c servers; FCFS or non-preemptive priority (1 = highest) |
@@ -209,7 +205,7 @@ program must start from inside `publish`. It stores no uploaded data.
 
 **Done:** six screens (Data, Chi-square, Models, Simulation, Compare, About), all six
 models, chi-square, LCG, DES with and without priority, Gantt charts, graphs (wait,
-inter-arrival vs time, turnaround, queue length), cost model, animations, 29 automated tests.
+inter-arrival vs time, turnaround, queue length), animations, 28 automated tests.
 
 **Left:** desktop window, hosting, final report.
 

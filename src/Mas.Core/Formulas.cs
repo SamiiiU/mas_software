@@ -121,16 +121,6 @@ public static class Formulas
     public const string TextLqFromWq = "Lq = Lambda Wq";
     public static double LqFromWq(double lambda, double wq) => lambda * wq;
 
-    // ===== Cost model (formula sheet) =====
-
-    // ETC = C1 x + C2 Ls
-    //   x  = number of servers,  C1 = cost of one server per unit time
-    //   Ls = average number in the system (L),  C2 = cost of one customer waiting per unit time
-    public const string TextCost = "ETC = C1 x + C2 Ls";
-    public static double ServerCost(double c1, int x) => c1 * x;
-    public static double WaitingCost(double c2, double ls) => c2 * ls;
-    public static double Etc(double c1, int x, double c2, double ls) => ServerCost(c1, x) + WaitingCost(c2, ls);
-
     // ===== 4. Chi-square goodness of fit =====
 
     // Uniform: class width = (b - a) / k,  expected = n / k
