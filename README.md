@@ -235,31 +235,23 @@ inter-arrival vs time, turnaround, queue length), CDF tables, animations, light 
 - Paths in the README files of the older versions may be out of date.
 
   **Group Members (Seat Number Wise)**
-Aaisha Iqbal
-B23110006001
+  
+- Aaisha Iqbal | B23110006001
 
-Abdul Rehman
-B23110006005
+- Abdul Rehman | B23110006005
 
-Arhum Farooq
-B23110006017
+- Arhum Farooq | B23110006017
 
-Haleema Fatima
-B23110006036
+- Haleema Fatima | B23110006036
 
-Javeria Amir
-B23110006049
+- Javeria Amir | B23110006049
 
-Layan Hassan
-B23110006056
+- Layan Hassan | B23110006056
 
-Muhammad Ali
-B23110006087
+- Muhammad Ali | B23110006087
 
-Muneeb Roshan
-B23110006125
+- Muneeb Roshan | B23110006125
 
-Sami Ullah
-B23110006146
+- Sami Ullah | B23110006146
 
   
