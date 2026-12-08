@@ -50,6 +50,9 @@ app.MapPost("/api/models", (ModelInput q) => new[]
 app.MapPost("/api/histogram", (HistInput q) => ChartData.Histogram(q.Data, q.Classes));
 app.MapPost("/api/curve", (ModelInput q) => ChartData.WaitCurve(q.Mu, q.Ca, q.Cs, q.C));
 
+// ===== Cost model: ETC = C1 x + C2 Ls =====
+app.MapPost("/api/cost", (CostInput q) => ChartData.CostTable(q.Lambda, q.Mu, q.Ca, q.Cs, q.Model ?? "", q.C1, q.C2));
+
 // ===== Chi-square =====
 app.MapPost("/api/chi", (ChiInput q) => q.Kind switch
 {
@@ -118,6 +121,7 @@ record ModelAnswer(string Name, QueuingResult? Result, string? Error);
 record TextInput(string? Text);
 record HistInput(double[] Data, int Classes);
 record DataInput(double[] Arrivals, double[] Service);
+record CostInput(double Lambda, double Mu, double Ca, double Cs, string? Model, double C1, double C2);
 record ModelInput(double Lambda, double Mu, double Ca, double Cs, int C);
 record ChiInput(string Kind, double[] Data, double A, double B, int Classes, double[]? Upper, double Interval, double Alpha);
 record ReplayInput(double[] Arrivals, double[] Service, int C, double? Opening, PrioritySetting? Priority);

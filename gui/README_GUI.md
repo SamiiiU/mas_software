@@ -39,7 +39,7 @@ If Single Server was chosen:
 |-------|----------|---------|--------------|
 | **M/M/1** | Random (exponential) | Random (exponential) | `Lq = Rho^2 / (1 - Rho)` |
 | **M/G/1** | Random (exponential) | General - uses real variance | Pollaczek-Khinchine |
-| **G/G/1** | General - uses real variance | General - uses real variance | Kingman approximation |
+| **G/G/1** | General - uses real variance | General - uses real variance | Marchal approximation |
 
 If Multi Server was chosen:
 
@@ -113,9 +113,15 @@ Var(S) = (Cs x (1/Mu))^2
 Lq     = (Lambda^2 x Var(S) + Rho^2) / (2 x (1 - Rho))
 ```
 
-### G/G/1  (Kingman approximation)
+### G/G/1  (Marchal approximation)
 ```
-Wq = (Rho / (1 - Rho)) x ((Ca^2 + Cs^2) / 2) x (1 / Mu)
+Lq = Rho^2 (1 + Cs^2)(Ca^2 + Rho^2 Cs^2) / (2 (1 - Rho)(1 + Rho^2 Cs^2))
+```
+
+### M/G/c and G/G/c  (approximations)
+```
+Wq(M/G/c) = Wq(M/M/c) x (1 + Cs^2) / 2
+Wq(G/G/c) = Wq(M/M/c) x (Ca^2 + Cs^2) / 2
 ```
 
 ### M/M/c  (Erlang C)

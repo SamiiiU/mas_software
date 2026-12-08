@@ -51,6 +51,41 @@ public class CoreTests
         Assert.Equal(QueuingModels.MMc(.15, .1, 3).Lq, QueuingModels.GGc(.15, .1, 3, 1, 1).Lq, 9);
     }
 
+    // Formula sheet: multi-server values worked by hand from the sheet (lambda 0.5, mu 0.2, c 3)
+    [Fact]
+    public void FormulaSheet_MultiServer()
+    {
+        // a = 2.5, Rho = 5/6, P0 = 1 / (1 + 2.5 + 3.125 + 15.625) = 4/89
+        Assert.Equal(4.0 / 89, Formulas.P0(5.0 / 6, 3), 12);
+        var mmc = QueuingModels.MMc(.5, .2, 3);
+        Assert.Equal(3.511236, mmc.Lq, 6); Assert.Equal(mmc.Lq + 2.5, mmc.L, 9);   // L = Lq + a
+        Assert.Equal(mmc.Wq * (1 + .16) / 2, QueuingModels.MGc(.5, .2, 3, .4).Wq, 12);
+        Assert.Equal(mmc.Wq * (.64 + .16) / 2, QueuingModels.GGc(.5, .2, 3, .8, .4).Wq, 12);
+        var ggc = QueuingModels.GGc(.5, .2, 3, .8, .4);
+        Assert.Equal(.5 * ggc.Wq, ggc.Lq, 12);
+        Assert.Contains(ggc.Steps, s => s.StartsWith("Wq(G/G/c) = Wq(M/M/c) (Ca^2 + Cs^2) / 2"));
+        Assert.Contains(QueuingModels.MGc(.5, .2, 3, .4).Steps, s => s.StartsWith("Wq(M/G/c) = Wq(M/M/c) (1 + Cs^2) / 2"));
+        Assert.Contains(mmc.Steps, s => s.StartsWith("a = Lambda / Mu = 0.5 / 0.2 = 2.5"));
+        Assert.Contains(QueuingModels.MM1(.1, .125).Steps, s => s == "P0 = 1 - Rho = 1 - 0.8 = 0.2");
+    }
+
+    // Cost model: ETC = C1 x + C2 Ls (lambda 0.5, mu 0.2, so at least 3 servers)
+    [Fact]
+    public void CostModel()
+    {
+        Assert.Equal(30 + 5 * 6.011236, Formulas.Etc(10, 3, 5, 6.011236), 9);
+        var rows = ChartData.CostTable(.5, .2, 1, 1, "MMc", 10, 5);
+        Assert.Equal(3, rows[0].Servers); Assert.Equal(10, rows.Length);
+        Assert.Equal(10 * 3 + 5 * QueuingModels.MMc(.5, .2, 3).L, rows[0].Etc, 9);
+        Assert.Single(rows, r => r.Cheapest);
+        Assert.Equal(rows.Min(r => r.Etc), rows.Single(r => r.Cheapest).Etc);
+        Assert.Equal(12, rows.Last().Servers);   // c = 3 to 12
+        Assert.True(ChartData.CostTable(.5, .2, 1, 1, "MMc", 0, 5).Last().Cheapest);   // free servers: most servers is cheapest
+        Assert.True(ChartData.CostTable(.5, .2, 1, 1, "MMc", 1000, 5).First().Cheapest); // costly servers: fewest is cheapest
+        Assert.Throws<ArgumentException>(() => ChartData.CostTable(.5, .2, 1, 1, "MMc", -1, 5));
+        Assert.Throws<ArgumentException>(() => ChartData.CostTable(.5, .2, 1, 1, "XYZ", 1, 5));
+    }
+
     [Fact]
     public void LittlesLaw()
     {

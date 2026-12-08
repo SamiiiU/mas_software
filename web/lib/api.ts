@@ -19,6 +19,7 @@ export type Sim = {
   wq: number; w: number; lq: number; l: number; rho: number; duration: number;
 };
 export type Draw = { customer: number; xArrival: number; rArrival: number; gap: number; arrival: number; xService: number; rService: number; service: number };
+export type CostRow = { servers: number; rho: number; ls: number; serverCost: number; waitingCost: number; etc: number; cheapest: boolean };
 export type Bin = { class: string; count: number };
 export type Curve = { rho: number; m: number; mg: number; gg: number };
 export type Compare = { model: string; rows: { measure: string; formula: number; simulation: number; halfWidth: number; differencePercent: number }[] };

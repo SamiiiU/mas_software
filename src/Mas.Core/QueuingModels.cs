@@ -1,4 +1,5 @@
 // The six queuing models (M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c), each with step-by-step working.
+// The steps follow the course formula sheet. Every formula comes from Formulas.cs.
 namespace Mas.Core;
 
 // Results of a queuing model. Names match the course notes.
@@ -8,12 +9,15 @@ public record QueuingResult(string Model, int Servers, double Lambda, double Mu,
 // The six queuing models. Ca and Cs = standard deviation / mean.
 public static class QueuingModels
 {
+    // ---------- Single server: find Lq, then Wq = Lq / Lambda ----------
+
     // M/M/1
     public static QueuingResult MM1(double lambda, double mu)
     {
         double rho = Check(lambda, mu, 1);
         double lq = Formulas.LqMM1(rho);
-        return Finish("M/M/1", lambda, mu, 1, rho, lq, false, Formulas.TextMM1, Formulas.WorkMM1(rho));
+        var steps = new List<string> { RhoStep(lambda, mu, 1, rho), $"{Formulas.TextP0MM1} = 1 - {F(rho)} = {F(Formulas.P0MM1(rho))}" };
+        return FromLq("M/M/1", lambda, mu, 1, rho, lq, false, steps, Formulas.TextMM1, Formulas.WorkMM1(rho));
     }
 
     // M/G/1 (Pollaczek-Khinchine)
@@ -22,43 +26,96 @@ public static class QueuingModels
         double rho = Check(lambda, mu, 1, 1, cs);
         double varS = Formulas.ServiceVariance(cs, mu);
         double lq = Formulas.LqMG1(lambda, varS, rho);
-        return Finish("M/G/1", lambda, mu, 1, rho, lq, false,
-            Formulas.TextMG1, Formulas.WorkMG1(lambda, varS, rho), $"Var(S) = (Cs / Mu)^2 = {varS:0.######}");
+        var steps = new List<string> { RhoStep(lambda, mu, 1, rho), $"Var(S) = (Cs / Mu)^2 = ({F(cs)} / {F(mu)})^2 = {F(varS)}" };
+        return FromLq("M/G/1", lambda, mu, 1, rho, lq, false, steps, Formulas.TextMG1, Formulas.WorkMG1(lambda, varS, rho));
     }
 
-    // G/G/1 (Marchal, course notes Example 3):
+    // G/G/1 (Marchal approximation)
     public static QueuingResult GG1(double lambda, double mu, double ca, double cs)
     {
         double rho = Check(lambda, mu, 1, ca, cs);
-        double ca2 = ca * ca, cs2 = cs * cs;
         double lq = Formulas.LqGG1(rho, ca, cs);
-        return Finish("G/G/1", lambda, mu, 1, rho, lq, true,
-            Formulas.TextGG1, Formulas.WorkGG1(rho, ca, cs),
-            $"Ca^2 = {ca2:0.######}, Cs^2 = {cs2:0.######}");
+        var steps = new List<string> { RhoStep(lambda, mu, 1, rho), $"Ca^2 = {F(ca * ca)}, Cs^2 = {F(cs * cs)}" };
+        return FromLq("G/G/1", lambda, mu, 1, rho, lq, true, steps, Formulas.TextGG1, Formulas.WorkGG1(rho, ca, cs));
     }
 
-    // M/M/c (course notes eq. 6)
+    // ---------- Multi server ----------
+
+    // M/M/c (exact): a, Rho, P0, then Lq
     public static QueuingResult MMc(double lambda, double mu, int c)
     {
         double rho = Check(lambda, mu, c);
-        return Finish($"M/M/{c}", lambda, mu, c, rho, Formulas.LqMMc(rho, c), false,
-            Formulas.TextMMc, Formulas.WorkMMc(rho, c), $"P0 = {Formulas.P0(rho, c):0.######}");
+        double lq = Formulas.LqMMc(rho, c);
+        return FromLq($"M/M/{c}", lambda, mu, c, rho, lq, false, MultiStart(lambda, mu, c, rho), Formulas.TextMMc, Formulas.WorkMMc(rho, c));
     }
 
-    // M/G/c is G/G/c with Ca = 1
-    public static QueuingResult MGc(double lambda, double mu, int c, double cs) =>
-        GeneralC($"M/G/{c}", lambda, mu, c, 1, cs);
+    // M/G/c (approximation): Wq(M/G/c) = Wq(M/M/c) (1 + Cs^2) / 2
+    public static QueuingResult MGc(double lambda, double mu, int c, double cs)
+    {
+        double rho = Check(lambda, mu, c, 1, cs);
+        double wqMMc = Formulas.Wq(Formulas.LqMMc(rho, c), lambda);
+        double wq = Formulas.WqMGc(wqMMc, cs);
+        return FromWq($"M/G/{c}", lambda, mu, c, rho, wq, wqMMc, Formulas.TextMGc, Formulas.WorkMGc(wqMMc, cs));
+    }
 
-    // G/G/c (course notes eq. 8)
-    public static QueuingResult GGc(double lambda, double mu, int c, double ca, double cs) =>
-        GeneralC($"G/G/{c}", lambda, mu, c, ca, cs);
-
-    static QueuingResult GeneralC(string name, double lambda, double mu, int c, double ca, double cs)
+    // G/G/c (approximation): Wq(G/G/c) = Wq(M/M/c) (Ca^2 + Cs^2) / 2
+    public static QueuingResult GGc(double lambda, double mu, int c, double ca, double cs)
     {
         double rho = Check(lambda, mu, c, ca, cs);
-        double lqMMc = Formulas.LqMMc(rho, c);
-        return Finish(name, lambda, mu, c, rho, Formulas.LqGGc(lqMMc, ca, cs), true,
-            Formulas.TextGGc, Formulas.WorkGGc(lqMMc, ca, cs), $"Lq(M/M/{c}) = {lqMMc:0.######}");
+        double wqMMc = Formulas.Wq(Formulas.LqMMc(rho, c), lambda);
+        double wq = Formulas.WqGGc(wqMMc, ca, cs);
+        return FromWq($"G/G/{c}", lambda, mu, c, rho, wq, wqMMc, Formulas.TextGGc, Formulas.WorkGGc(wqMMc, ca, cs));
+    }
+
+    // ---------- Shared steps ----------
+
+    static string F(double x) => x.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+
+    static string RhoStep(double lambda, double mu, int c, double rho) =>
+        $"{Formulas.TextRho} = {F(lambda)} / ({c} x {F(mu)}) = {F(rho)}";
+
+    // a, Rho and P0, as on the sheet
+    static List<string> MultiStart(double lambda, double mu, int c, double rho) => new()
+    {
+        $"{Formulas.TextA} = {F(lambda)} / {F(mu)} = {F(Formulas.A(lambda, mu))}",
+        RhoStep(lambda, mu, c, rho),
+        Formulas.TextP0,
+        $"P0 = {Formulas.WorkP0(rho, c)} = {F(Formulas.P0(rho, c))}",
+    };
+
+    // Lq is found first (M/M/1, M/G/1, G/G/1, M/M/c)
+    static QueuingResult FromLq(string name, double lambda, double mu, int c, double rho, double lq, bool approx,
+        List<string> steps, string formula, string work)
+    {
+        double wq = Formulas.Wq(lq, lambda);
+        steps.Add(formula);
+        steps.Add($"Lq = {work} = {F(lq)}");
+        steps.Add($"{Formulas.TextWq} = {F(lq)} / {F(lambda)} = {F(wq)}");
+        return End(name, lambda, mu, c, rho, lq, wq, approx, steps);
+    }
+
+    // Wq is found first (M/G/c, G/G/c), then Lq = Lambda Wq
+    static QueuingResult FromWq(string name, double lambda, double mu, int c, double rho, double wq, double wqMMc,
+        string formula, string work)
+    {
+        double lqMMc = Formulas.LqMMc(rho, c), lq = Formulas.LqFromWq(lambda, wq);
+        var steps = MultiStart(lambda, mu, c, rho);
+        steps.Add($"Lq(M/M/{c}) = {Formulas.WorkMMc(rho, c)} = {F(lqMMc)}");
+        steps.Add($"Wq(M/M/{c}) = Lq / Lambda = {F(lqMMc)} / {F(lambda)} = {F(wqMMc)}");
+        steps.Add(formula);
+        steps.Add($"Wq = {work} = {F(wq)}");
+        steps.Add($"{Formulas.TextLqFromWq} = {F(lambda)} x {F(wq)} = {F(lq)}");
+        return End(name, lambda, mu, c, rho, lq, wq, true, steps);
+    }
+
+    // W, L and idle time: the same for every model
+    static QueuingResult End(string name, double lambda, double mu, int c, double rho, double lq, double wq, bool approx, List<string> steps)
+    {
+        double w = Formulas.W(wq, mu), l = Formulas.L(lambda, w), idle = Formulas.Idle(rho);
+        steps.Add($"{Formulas.TextW} = {F(wq)} + 1 / {F(mu)} = {F(w)}");
+        steps.Add($"{Formulas.TextL} = {F(lambda)} x {F(w)} = {F(l)}");
+        steps.Add($"{Formulas.TextIdle} = 1 - {F(rho)} = {F(idle)}");
+        return new(name, c, lambda, mu, rho, lq, wq, w, l, idle, approx, steps.ToArray());
     }
 
     static double Check(double lambda, double mu, int c, double ca = 1, double cs = 1)
@@ -71,20 +128,5 @@ public static class QueuingModels
         double rho = Formulas.Rho(lambda, mu, c);
         if (rho >= 1) throw new ArgumentException($"System is unstable: Rho = {rho:0.####} (must be below 1).");
         return rho;
-    }
-
-    static QueuingResult Finish(string name, double lambda, double mu, int c, double rho,
-        double lq, bool approx, string formula, string work, string? extra = null)
-    {
-        double wq = Formulas.Wq(lq, lambda), w = Formulas.W(wq, mu), l = Formulas.L(lambda, w), idle = Formulas.Idle(rho);
-        var steps = new List<string> { $"{Formulas.TextRho} = {lambda:0.######} / ({c} x {mu:0.######}) = {rho:0.######}" };
-        if (extra != null) steps.Add(extra);
-        steps.Add(formula);
-        steps.Add($"Lq = {work} = {lq:0.######}");
-        steps.Add($"{Formulas.TextWq} = {lq:0.######} / {lambda:0.######} = {wq:0.######}");
-        steps.Add($"{Formulas.TextW} = {wq:0.######} + 1 / {mu:0.######} = {w:0.######}");
-        steps.Add($"{Formulas.TextL} = {lambda:0.######} x {w:0.######} = {l:0.######}");
-        steps.Add($"{Formulas.TextIdle} = 1 - {rho:0.######} = {idle:0.######}");
-        return new(name, c, lambda, mu, rho, lq, wq, w, l, idle, approx, steps.ToArray());
     }
 }

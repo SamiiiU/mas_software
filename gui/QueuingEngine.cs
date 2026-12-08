@@ -79,6 +79,8 @@ namespace QueuingSimulator
                 case "MG1": return CalculateMG1(r);
                 case "GG1": return CalculateGG1(r);
                 case "MMC": return CalculateMMC(r);
+                case "MGC": return CalculateGeneralC(r, false);
+                case "GGC": return CalculateGeneralC(r, true);
                 default:
                     r.ErrorMessage = "Unknown model: " + modelKey;
                     return r;
@@ -219,9 +221,9 @@ namespace QueuingSimulator
         }
 
         // =============================================================
-        //  G/G/1  -  Kingman approximation
+        //  G/G/1  -  Marchal approximation (course formula sheet)
         //  GENERAL arrivals, GENERAL service, one server.
-        //      Wq = (Rho / (1 - Rho)) x ((Ca^2 + Cs^2) / 2) x (1 / Mu)
+        //      Lq = Rho^2 (1 + Cs^2)(Ca^2 + Rho^2 Cs^2) / (2 (1 - Rho)(1 + Rho^2 Cs^2))
         //  When Ca = Cs = 1 this gives exactly the same answer as M/M/1.
         // =============================================================
         private static QueuingResult CalculateGG1(QueuingResult r)
@@ -241,10 +243,13 @@ namespace QueuingSimulator
 
             r.IsStable = true;
             double meanService = 1 / r.Mu;
-            double variability = ((r.Ca * r.Ca) + (r.Cs * r.Cs)) / 2;
+            double rho2 = r.Rho * r.Rho, ca2 = r.Ca * r.Ca, cs2 = r.Cs * r.Cs;
 
-            r.Wq = (r.Rho / (1 - r.Rho)) * variability * meanService;
-            r.Lq = r.Lambda * r.Wq;
+            // Marchal:  Lq = Rho^2 (1 + Cs^2)(Ca^2 + Rho^2 Cs^2) / (2 (1 - Rho)(1 + Rho^2 Cs^2))
+            double top = rho2 * (1 + cs2) * (ca2 + rho2 * cs2);
+            double bottom = 2 * (1 - r.Rho) * (1 + rho2 * cs2);
+            r.Lq = top / bottom;
+            r.Wq = r.Lq / r.Lambda;
             r.W = r.Wq + meanService;
             r.L = r.Lambda * r.W;
             r.IdleTime = 1 - r.Rho;
@@ -256,20 +261,17 @@ namespace QueuingSimulator
                 "    Formula :  Rho = Lambda / Mu",
                 "    Result  :  Rho = " + F(r.Rho, 6) + "   (" + F(r.Rho * 100, 2) + " %)",
                 "",
-                "STEP 2  -  Variability factor",
-                "    Formula :  (Ca^2 + Cs^2) / 2",
-                "    Working :  (" + F(r.Ca * r.Ca, 4) + " + " + F(r.Cs * r.Cs, 4) + ") / 2",
-                "    Result  :  " + F(variability, 6),
+                "STEP 2  -  Squared variation",
+                "    Ca^2 = " + F(ca2, 6) + ",   Cs^2 = " + F(cs2, 6),
                 "",
-                "STEP 3  -  Wq   (Kingman approximation)",
-                "    Formula :  Wq = (Rho / (1 - Rho)) x ((Ca^2 + Cs^2) / 2) x (1 / Mu)",
-                "    Working :  " + F(r.Rho / (1 - r.Rho), 4) + " x " + F(variability, 4)
-                              + " x " + F(meanService, 4),
-                "    Result  :  Wq = " + F(r.Wq, 4) + " time units",
-                "",
-                "STEP 4  -  Lq",
-                "    Formula :  Lq = Lambda x Wq",
+                "STEP 3  -  Lq   (Marchal approximation)",
+                "    Formula :  Lq = Rho^2 (1 + Cs^2)(Ca^2 + Rho^2 Cs^2) / (2 (1 - Rho)(1 + Rho^2 Cs^2))",
+                "    Working :  " + F(top, 6) + " / " + F(bottom, 6),
                 "    Result  :  Lq = " + F(r.Lq, 4) + " customers",
+                "",
+                "STEP 4  -  Wq",
+                "    Formula :  Wq = Lq / Lambda",
+                "    Result  :  Wq = " + F(r.Wq, 4) + " time units",
                 "",
                 "STEP 5  -  W",
                 "    Formula :  W = Wq + (1 / Mu)",
@@ -279,8 +281,8 @@ namespace QueuingSimulator
                 "    Formula :  L = Lambda x W        (Little's Law)",
                 "    Result  :  L = " + F(r.L, 4) + " customers",
                 "",
-                "NOTE: G/G/1 has no exact formula, so this is the standard Kingman",
-                "      approximation. With Ca = Cs = 1 it matches M/M/1 exactly."
+                "NOTE: G/G/1 has no exact formula, so this is Marchal's approximation",
+                "      (course formula sheet). With Ca = Cs = 1 it matches M/M/1 exactly."
             };
             return r;
         }
@@ -375,6 +377,69 @@ namespace QueuingSimulator
                 "NOTE: With c = 1 this model reduces exactly to M/M/1."
             };
             return r;
+        }
+
+        // =============================================================
+        //  M/G/c and G/G/c  -  multi-server approximations (formula sheet)
+        //      Wq(M/G/c) = Wq(M/M/c) x (1 + Cs^2) / 2
+        //      Wq(G/G/c) = Wq(M/M/c) x (Ca^2 + Cs^2) / 2
+        //      Lq = Lambda x Wq,  W = Wq + 1/Mu,  L = Lambda x W
+        //  With Cs = 1 (and Ca = 1) both give exactly the M/M/c answer.
+        // =============================================================
+        private static QueuingResult CalculateGeneralC(QueuingResult r, bool general)
+        {
+            int c = r.Servers;
+            // M/M/c first: gives Rho, P0, Erlang C and Wq(M/M/c), or the unstable message
+            QueuingResult m = CalculateMMC(r);
+            if (!m.IsStable) return m;
+
+            double wqMMc = m.Wq;
+            double factor = general ? ((r.Ca * r.Ca) + (r.Cs * r.Cs)) / 2 : (1 + (r.Cs * r.Cs)) / 2;
+
+            m.ModelName = (general ? "G/G/" : "M/G/") + c;
+            m.Wq = wqMMc * factor;
+            m.Lq = r.Lambda * m.Wq;
+            m.W = m.Wq + (1 / r.Mu);
+            m.L = r.Lambda * m.W;
+
+            string formula = general ? "Wq(G/G/c) = Wq(M/M/c) x (Ca^2 + Cs^2) / 2"
+                                     : "Wq(M/G/c) = Wq(M/M/c) x (1 + Cs^2) / 2";
+            string working = general ? F(wqMMc, 4) + " x (" + F(r.Ca, 4) + "^2 + " + F(r.Cs, 4) + "^2) / 2"
+                                     : F(wqMMc, 4) + " x (1 + " + F(r.Cs, 4) + "^2) / 2";
+            m.Steps = new string[]
+            {
+                "STEP 1  -  Offered load (a)",
+                "    Formula :  a = Lambda / Mu",
+                "    Result  :  a = " + F(r.Lambda / r.Mu, 6),
+                "",
+                "STEP 2  -  Server Utilisation (Rho)",
+                "    Formula :  Rho = Lambda / (c x Mu)",
+                "    Result  :  Rho = " + F(m.Rho, 6) + "   (" + F(m.Rho * 100, 2) + " %)",
+                "",
+                "STEP 3  -  P0 and Wq of M/M/" + c,
+                "    P0 = " + F(m.P0, 6) + ",   Wq(M/M/" + c + ") = " + F(wqMMc, 4) + " time units",
+                "",
+                "STEP 4  -  Wq   (" + (general ? "G/G/c" : "M/G/c") + " approximation)",
+                "    Formula :  " + formula,
+                "    Working :  " + working,
+                "    Result  :  Wq = " + F(m.Wq, 4) + " time units",
+                "",
+                "STEP 5  -  Lq",
+                "    Formula :  Lq = Lambda x Wq",
+                "    Result  :  Lq = " + F(m.Lq, 4) + " customers",
+                "",
+                "STEP 6  -  W",
+                "    Formula :  W = Wq + (1 / Mu)",
+                "    Result  :  W = " + F(m.W, 4) + " time units",
+                "",
+                "STEP 7  -  L",
+                "    Formula :  L = Lambda x W        (Little's Law)",
+                "    Result  :  L = " + F(m.L, 4) + " customers",
+                "",
+                "NOTE: This is an approximation. With " + (general ? "Ca = Cs = 1" : "Cs = 1")
+                    + " it gives exactly the M/M/c answer."
+            };
+            return m;
         }
 
         /// <summary>Short helper so the formula text stays readable.</summary>

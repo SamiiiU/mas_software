@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
@@ -17,7 +17,7 @@ namespace QueuingSimulator
     //
     //  The screen has three steps:
     //     Screen 1 : choose Single Server or Multi Server
-    //     Screen 2 : choose the model (M/M/1, M/G/1, G/G/1 or M/M/c)
+    //     Screen 2 : choose the model (M/M/1, M/G/1, G/G/1, M/M/c, M/G/c or G/G/c)
     //     Screen 3 : enter Lambda and Mu, then see the results
     // =================================================================
     public class MainWindow : Window
@@ -180,7 +180,7 @@ namespace QueuingSimulator
             row.Children.Add(BigCard(
                 "MULTI SERVER", "TWO or more servers",
                 "Example: three doctors sharing\none waiting line, four bank tellers",
-                "M/M/c   (c = number of servers)",
+                "M/M/c     M/G/c     G/G/c",
                 AccentCyan, 2,
                 delegate { serverType = "MULTI"; AnimateOut(ShowScreen2); }));
 
@@ -216,7 +216,7 @@ namespace QueuingSimulator
             //
             // One card measures:  236 (Width) + 20+20 (Padding) + 2+2 (Border)
             //                     + 8+8 (Margin)  =  296 px
-            int cardCount = single ? 3 : 1;
+            int cardCount = 3;
             double rowWidth = cardCount * 296;
 
             WrapPanel row = new WrapPanel
@@ -241,7 +241,7 @@ namespace QueuingSimulator
 
                 row.Children.Add(ModelCard("G/G/1", "General arrivals\nGeneral service",
                     "Assumes nothing at all.\nUses the real variation of\nBOTH arrivals and service.",
-                    "Kingman approximation", AccentAmber, 3,
+                    "Marchal approximation", AccentAmber, 3,
                     delegate { modelKey = "GG1"; modelLabel = "G/G/1"; AnimateOut(ShowScreen3); }));
             }
             else
@@ -250,6 +250,16 @@ namespace QueuingSimulator
                     "Several servers share ONE\nwaiting line. The exact\nmulti-server model.",
                     "Erlang C formula", AccentCyan, 1,
                     delegate { modelKey = "MMC"; modelLabel = "M/M/c"; AnimateOut(ShowScreen3); }));
+
+                row.Children.Add(ModelCard("M/G/c", "Random arrivals\nGeneral service\nc servers",
+                    "Uses the REAL variation of\nthe service times, with\nseveral servers.",
+                    "Wq(M/M/c) x (1+Cs^2)/2", AccentGreen, 2,
+                    delegate { modelKey = "MGC"; modelLabel = "M/G/c"; AnimateOut(ShowScreen3); }));
+
+                row.Children.Add(ModelCard("G/G/c", "General arrivals\nGeneral service\nc servers",
+                    "Uses the real variation of\nBOTH arrivals and service,\nwith several servers.",
+                    "Wq(M/M/c) x (Ca^2+Cs^2)/2", AccentAmber, 3,
+                    delegate { modelKey = "GGC"; modelLabel = "G/G/c"; AnimateOut(ShowScreen3); }));
             }
 
             page.Children.Add(row);
@@ -308,14 +318,14 @@ namespace QueuingSimulator
             txtMu = InputRow(left, "Mu  (service rate)",
                 "How many customers ONE server can finish per unit of time", "0.1105");
 
-            if (modelKey == "MMC")
+            if (modelKey == "MMC" || modelKey == "MGC" || modelKey == "GGC")
             {
                 txtServers = InputRow(left, "c  (number of servers)",
                     "How many servers share the same waiting line", "2");
             }
 
-            bool needCs = (modelKey == "MG1" || modelKey == "GG1");
-            bool needCa = (modelKey == "GG1");
+            bool needCs = (modelKey == "MG1" || modelKey == "GG1" || modelKey == "MGC" || modelKey == "GGC");
+            bool needCa = (modelKey == "GG1" || modelKey == "GGC");
 
             if (needCs || needCa)
             {
@@ -473,7 +483,7 @@ namespace QueuingSimulator
             tiles.Children.Add(Tile("L", "Customers in system", r.L, 4, AccentBlue, ""));
             tiles.Children.Add(Tile("Idle", "Server is free", r.IdleTime, 4, TextDim,
                                     Math.Round(r.IdleTime * 100, 2) + " % idle"));
-            if (modelKey == "MMC")
+            if (modelKey == "MMC" || modelKey == "MGC" || modelKey == "GGC")
             {
                 tiles.Children.Add(Tile("P0", "System completely empty", r.P0, 4, AccentGreen, ""));
                 tiles.Children.Add(Tile("Erlang C", "Chance an arrival waits", r.ErlangC, 4, AccentAmber,

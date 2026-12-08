@@ -51,6 +51,10 @@ public static class Formulas
     public static string WorkMM1(double rho) => $"{N(rho)}^2 / (1 - {N(rho)})";
     public static double LqMM1(double rho) => rho * rho / (1 - rho);
 
+    // M/M/1:  P0 = 1 - Rho   (probability the system is empty)
+    public const string TextP0MM1 = "P0 = 1 - Rho";
+    public static double P0MM1(double rho) => 1 - rho;
+
     // Var(S) = (Cs / Mu)^2
     public static double ServiceVariance(double cs, double mu) => Math.Pow(cs / mu, 2);
 
@@ -81,24 +85,51 @@ public static class Formulas
         return t;
     }
 
-    // P0 = 1 / [ sum (c Rho)^m / m! for m = 0..c-1  +  (c Rho)^c / (c! (1 - Rho)) ]
-    public static double P0(double rho, int c)
+    // a = Lambda / Mu   (offered load; note a = c Rho)
+    public const string TextA = "a = Lambda / Mu";
+    public static double A(double lambda, double mu) => lambda / mu;
+
+    // P0 = [ sum(n = 0..c-1) a^n / n!  +  a^c / (c! (1 - Rho)) ]^-1
+    public const string TextP0 = "P0 = [ sum(n = 0..c-1) a^n / n!  +  a^c / (c! (1 - Rho)) ]^-1";
+    public static double P0Sum(double rho, int c)        // sum(n = 0..c-1) a^n / n!
     {
         double a = c * rho, sum = 0;
-        for (int m = 0; m < c; m++) sum += PowerOverFactorial(a, m);
-        return 1 / (sum + PowerOverFactorial(a, c) / (1 - rho));
+        for (int n = 0; n < c; n++) sum += PowerOverFactorial(a, n);
+        return sum;
     }
+    public static double P0Last(double rho, int c) => PowerOverFactorial(c * rho, c) / (1 - rho);  // a^c / (c! (1 - Rho))
+    public static double P0(double rho, int c) => 1 / (P0Sum(rho, c) + P0Last(rho, c));
+    public static string WorkP0(double rho, int c) => $"[ {N(P0Sum(rho, c))} + {N(P0Last(rho, c))} ]^-1";
 
-    // M/M/c:  Lq = P0 (Lambda/Mu)^c Rho / (c! (1 - Rho)^2)
-    public const string TextMMc = "Lq = P0 (Lambda/Mu)^c Rho / (c! (1 - Rho)^2)";
+    // M/M/c:  Lq = P0 a^c Rho / (c! (1 - Rho)^2)
+    public const string TextMMc = "Lq = P0 a^c Rho / (c! (1 - Rho)^2)";
     public static string WorkMMc(double rho, int c) => $"{N(P0(rho, c))} x {N(c * rho)}^{c} x {N(rho)} / ({c}! (1 - {N(rho)})^2)";
     public static double LqMMc(double rho, int c) =>
         P0(rho, c) * PowerOverFactorial(c * rho, c) * rho / Math.Pow(1 - rho, 2);
 
-    // M/G/c and G/G/c:  Lq = Lq(M/M/c) (Ca^2 + Cs^2) / 2     (M/G/c uses Ca = 1)
-    public const string TextGGc = "Lq = Lq(M/M/c) (Ca^2 + Cs^2) / 2";
-    public static string WorkGGc(double lqMMc, double ca, double cs) => $"{N(lqMMc)} x ({N(ca)}^2 + {N(cs)}^2) / 2";
-    public static double LqGGc(double lqMMc, double ca, double cs) => lqMMc * (ca * ca + cs * cs) / 2;
+    // M/G/c:  Wq(M/G/c) = Wq(M/M/c) (1 + Cs^2) / 2
+    public const string TextMGc = "Wq(M/G/c) = Wq(M/M/c) (1 + Cs^2) / 2";
+    public static string WorkMGc(double wqMMc, double cs) => $"{N(wqMMc)} x (1 + {N(cs)}^2) / 2";
+    public static double WqMGc(double wqMMc, double cs) => wqMMc * (1 + cs * cs) / 2;
+
+    // G/G/c:  Wq(G/G/c) = Wq(M/M/c) (Ca^2 + Cs^2) / 2
+    public const string TextGGc = "Wq(G/G/c) = Wq(M/M/c) (Ca^2 + Cs^2) / 2";
+    public static string WorkGGc(double wqMMc, double ca, double cs) => $"{N(wqMMc)} x ({N(ca)}^2 + {N(cs)}^2) / 2";
+    public static double WqGGc(double wqMMc, double ca, double cs) => wqMMc * (ca * ca + cs * cs) / 2;
+
+    // Lq = Lambda Wq   (used when Wq is found first)
+    public const string TextLqFromWq = "Lq = Lambda Wq";
+    public static double LqFromWq(double lambda, double wq) => lambda * wq;
+
+    // ===== Cost model (formula sheet) =====
+
+    // ETC = C1 x + C2 Ls
+    //   x  = number of servers,  C1 = cost of one server per unit time
+    //   Ls = average number in the system (L),  C2 = cost of one customer waiting per unit time
+    public const string TextCost = "ETC = C1 x + C2 Ls";
+    public static double ServerCost(double c1, int x) => c1 * x;
+    public static double WaitingCost(double c2, double ls) => c2 * ls;
+    public static double Etc(double c1, int x, double c2, double ls) => ServerCost(c1, x) + WaitingCost(c2, ls);
 
     // ===== 4. Chi-square goodness of fit =====
 

@@ -19,10 +19,11 @@ data -> chi-square test -> six queuing models -> simulation -> comparison
 | Screen | What you can do |
 |---|---|
 | **Data** | Edit the table, upload or download CSV, see Lambda, Mu, Ca, Cs and histograms |
-| **Chi-square** | Test Poisson (times or counts), Uniform or Normal, with the full table |
-| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working |
+| **Chi-square** | Test Poisson (times or counts), Uniform or Normal: bins, observed, expected, result |
+| **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working; cost model ETC = C1 x + C2 Ls to find the cheapest number of servers |
 | **Simulation** | With or without priority; LCG random numbers or dataset replay; customer table, event log, Gantt chart, graphs (wait, inter-arrival vs time, turnaround, queue length), animated replay |
 | **Compare** | Simulation against the formula, with 95% confidence intervals |
+| **About** | The course, why the software is useful, a user manual and the group members |
 
 | Part | Technology |
 |---|---|
@@ -86,10 +87,14 @@ dotnet run --no-launch-profile --urls http://localhost:5199
    A warning appears when expected counts are below 5.
 3. **Models:** M means Poisson arrivals or exponential service; G means any
    distribution. `c` is the number of servers. Click **Calculate**.
-4. **Simulation:** choose **Random numbers** or **Replay the dataset**, then **Run
-   simulation**. Press **Play simulation** above the Gantt chart to watch it.
+4. **Simulation:** choose **Random numbers** or **Replay the dataset**, the number of
+   servers, and **Queue discipline**: without priority (FCFS) or with priority. Then click
+   **Run simulation**. Press **Play simulation** above the Gantt chart to watch it.
+   With priority, each customer gets a priority from its own LCG numbers:
+   1 + floor(R x levels), where 1 is highest. A customer in service is never interrupted.
 5. **Compare:** the model is chosen from your settings, for example Poisson arrivals
-   with Normal service is M/G/1.
+   with Normal service is M/G/1. Compare uses FCFS, because the formulas have no priority.
+6. **About:** course details, a short user manual and the group members.
 
 | Symbol | Meaning |
 |---|---|
@@ -97,7 +102,7 @@ dotnet run --no-launch-profile --urls http://localhost:5199
 | Ca, Cs | Standard deviation / mean of inter-arrival and service times |
 | Rho | Server utilisation (the formulas need Rho below 1) |
 | Lq, L | Average number waiting; in the system |
-| Wq, W | Average wait; total time in the system |
+| Wq, W | Average wait; total time in the system (turnaround) |
 
 ## Developer guide
 
@@ -176,7 +181,9 @@ records at the end of `Program.cs`.
 | M/M/1, M/M/c | Exact |
 | M/G/1 | Pollaczek-Khinchine, exact |
 | G/G/1 | Marchal approximation (course notes) |
-| M/G/c, G/G/c | Wq(M/M/c) x (Ca^2 + Cs^2) / 2, approximation (course notes) |
+| M/G/c | Wq(M/M/c) x (1 + Cs^2) / 2, approximation (formula sheet) |
+| G/G/c | Wq(M/M/c) x (Ca^2 + Cs^2) / 2, approximation (formula sheet) |
+| Cost model | ETC = C1 x + C2 Ls, for each stable number of servers |
 | Random numbers | LCG: X(n+1) = (aX + c) mod m |
 | Times | Poisson (exponential times), Uniform, Normal |
 | DES | Event list, one queue, c servers; FCFS or non-preemptive priority (1 = highest) |
@@ -197,8 +204,9 @@ program must start from inside `publish`. It stores no uploaded data.
 
 ## Status
 
-**Done:** the five screens, all six models, chi-square, LCG, DES, Gantt, graphs,
-animations, 23 automated tests.
+**Done:** six screens (Data, Chi-square, Models, Simulation, Compare, About), all six
+models, chi-square, LCG, DES with and without priority, Gantt charts, graphs (wait,
+inter-arrival vs time, turnaround, queue length), cost model, animations, 29 automated tests.
 
 **Left:** desktop window, hosting, final report.
 
@@ -209,6 +217,6 @@ animations, 23 automated tests.
   until it is.
 - Normal times below 0 become 0, which shifts averages when Ca or Cs is large.
 - The formulas assume a steady state; seven sample customers arrive before opening time.
-- The older Excel workbook, Word report and `gui/` app use Kingman for G/G/1, so their
-  G/G/1 results differ.
+- The older Excel workbook and Word report use Kingman for G/G/1, so their G/G/1 results
+  differ. The `gui/` app now uses Marchal, like the web app.
 - Paths in the README files of the older versions may be out of date.
