@@ -87,6 +87,9 @@ dotnet run --no-launch-profile --urls http://localhost:5199
    A warning appears when expected counts are below 5.
 3. **Models:** M means Poisson arrivals or exponential service; G means any
    distribution. `c` is the number of servers. Click **Calculate**.
+   **Cost model:** enter C1 (cost of one server) and C2 (cost of one customer in the
+   system), choose M/M/c, M/G/c or G/G/c, and click **Find cheapest servers**. It shows
+   ETC = C1 x + C2 Ls for each number of servers and marks the cheapest.
 4. **Simulation:** choose **Random numbers** or **Replay the dataset**, the number of
    servers, and **Queue discipline**: without priority (FCFS) or with priority. Then click
    **Run simulation**. Press **Play simulation** above the Gantt chart to watch it.
