@@ -27,3 +27,5 @@ node_modules/
 out/
 src/Mas.Web/wwwroot/
 publish/
+desktop/
+publish/

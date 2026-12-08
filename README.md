@@ -18,7 +18,7 @@ data -> chi-square test -> six queuing models -> simulation -> comparison
 
 | Screen | What you can do |
 |---|---|
-| **Data** | Edit the table, upload or download CSV, see Lambda, Mu, Ca, Cs and histograms |
+| **Data** | Edit the table, upload or download CSV, see Lambda, Mu, Ca, Cs, histograms and CDF tables (probability, cumulative probability, random number ranges) |
 | **Chi-square** | Test Poisson (times or counts), Uniform or Normal: bins, observed, expected, result |
 | **Models** | M/M/1, M/G/1, G/G/1, M/M/c, M/G/c, G/G/c with step-by-step working |
 | **Simulation** | With or without priority; LCG random numbers or dataset replay; customer table, event log, Gantt chart, graphs (wait, inter-arrival vs time, turnaround, queue length), animated replay |
@@ -44,9 +44,14 @@ git clone https://github.com/SamiiiU/mas_software.git
 cd mas_software
 ```
 
-**Windows:** double-click `RUN_APP.bat`. The first run takes a minute or more because
-it downloads packages. Then open **http://localhost:5199** (refresh if it opened too
-early). Close the black window to stop the app.
+**Desktop app (Windows, recommended):** double-click `BUILD_DESKTOP.bat` once. It builds
+everything into the `desktop` folder (the first time takes a few minutes). Then double-click
+**`desktop\MAS_Simulator.exe`**. It opens in its own window and closes cleanly. To give the app
+to someone, copy the whole `desktop` folder; their PC needs the .NET 10 runtime (Desktop and
+ASP.NET Core) and Microsoft Edge WebView2, which Windows 10/11 normally has.
+
+**In the browser (Windows):** double-click `RUN_APP.bat`, then open **http://localhost:5199**
+(refresh if it opened too early). Close the black window to stop the app.
 
 **Any system:**
 
@@ -70,11 +75,14 @@ dotnet run --no-launch-profile --urls http://localhost:5199
 | Page shows an old version | Press Ctrl + F5 |
 | "Cannot reach the C# program" | The server is not running |
 | No animations | Your system asks for reduced motion |
+| Desktop app shows "could not start" | Run `BUILD_DESKTOP.bat` again; install the .NET 10 runtime |
 
 ## User guide
 
 1. **Data:** use the sample or your own. A CSV needs these columns, with arrivals in
-   order. Click **Apply changes** after editing.
+   order. Click **Apply changes** after editing. Below the data you see Lambda, Mu, Ca, Cs,
+   histograms and the **CDF tables**: probability = frequency / n, cumulative = running
+   total, and the random number range of each value.
 
    ```
    ArrivalTime,ServiceTime_Min
@@ -109,7 +117,8 @@ dotnet run --no-launch-profile --urls http://localhost:5199
 ### Folders
 
 ```
-RUN_APP.bat              Build and run
+BUILD_DESKTOP.bat        Build the desktop app into desktop/MAS_Simulator.exe
+RUN_APP.bat              Build and run in the browser
 data/                    Sample dataset and older Excel results
 docs/                    Older report
 src/
@@ -122,7 +131,9 @@ src/
     Generator.cs           Random times, replications
     Simulation.cs          DES
     ChartData.cs           Numbers for graphs
+    CdfTable.cs            CDF table: frequency, probability, cumulative, R ranges
   Mas.Web/Program.cs     API; also serves the screens
+  Mas.Desktop/Program.cs Desktop window: starts Mas.Web and shows the screens (WebView2)
   Mas.Tests/             Tests
 web/                     Next.js screens (display only)
   app/page.tsx             Sidebar and tab switching only
@@ -132,7 +143,7 @@ web/                     Next.js screens (display only)
   components/              Shared pieces: ui (boxes, tables), charts, gantt,
                            loading screen, shared (settings, histogram)
   lib/api.ts               Calls to the C# program
-gui/, console_version/   OLDER versions, kept for reference
+console_version/         OLDEST version (console), kept for reference
 ```
 
 ### How to change things
@@ -147,7 +158,7 @@ gui/, console_version/   OLDER versions, kept for reference
 | Loading screen time | `MIN_TIME` in `web/components/loading.tsx` |
 
 Rules: calculations stay in C#, each formula exists once, and every change gets a test.
-After changing anything, run `RUN_APP.bat` again.
+After changing anything, run `RUN_APP.bat` or `BUILD_DESKTOP.bat` again.
 
 ### Test
 
@@ -170,6 +181,7 @@ npm run build
 | POST `/api/simulate`, `/api/replay` | Random simulation; dataset replay |
 | POST `/api/compare` | Simulation against formula |
 | POST `/api/histogram` | Histogram counts |
+| POST `/api/cdf` | CDF table of a list of times |
 
 Wrong input returns status 400 with `{ "error": "message" }`. Request formats are the
 records at the end of `Program.cs`.
@@ -205,9 +217,9 @@ program must start from inside `publish`. It stores no uploaded data.
 
 **Done:** six screens (Data, Chi-square, Models, Simulation, Compare, About), all six
 models, chi-square, LCG, DES with and without priority, Gantt charts, graphs (wait,
-inter-arrival vs time, turnaround, queue length), animations, 28 automated tests.
+inter-arrival vs time, turnaround, queue length), CDF tables, animations, light theme, desktop app, 29 automated tests.
 
-**Left:** desktop window, hosting, final report.
+**Left:** hosting, final report.
 
 **Known limits**
 
@@ -217,5 +229,5 @@ inter-arrival vs time, turnaround, queue length), animations, 28 automated tests
 - Normal times below 0 become 0, which shifts averages when Ca or Cs is large.
 - The formulas assume a steady state; seven sample customers arrive before opening time.
 - The older Excel workbook and Word report use Kingman for G/G/1, so their G/G/1 results
-  differ. The `gui/` app now uses Marchal, like the web app.
+  differ from the app, which uses Marchal.
 - Paths in the README files of the older versions may be out of date.

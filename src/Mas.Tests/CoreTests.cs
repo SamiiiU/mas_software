@@ -253,6 +253,20 @@ public class CoreTests
     }
 
     [Fact]
+    public void CdfTable_SampleService()
+    {
+        var rows = CdfTable.Build(Svc);                       // service times 5..14, 20 values
+        Assert.Equal(new[] { "5", "6", "7", "8", "9", "10", "11", "12", "13", "14" }, rows.Select(r => r.Value));
+        Assert.Equal(20, rows.Sum(r => r.Frequency));
+        Assert.Equal(1, rows.Sum(r => r.Probability), 12);
+        Assert.Equal(.10, rows[0].Probability, 12); Assert.Equal(.10, rows[0].Cumulative, 12);   // 5 appears twice
+        Assert.Equal(0, rows[0].RFrom); Assert.Equal(1, rows[^1].Cumulative);
+        for (int i = 1; i < rows.Length; i++) Assert.Equal(rows[i - 1].RTo, rows[i].RFrom);       // ranges join up
+        Assert.Equal(10, CdfTable.Build(Enumerable.Range(1, 50).Select(x => (double)x).ToArray()).Length);  // >20 values: 10 bins
+        Assert.Throws<ArgumentException>(() => CdfTable.Build([]));
+    }
+
+    [Fact]
     public void Counts_UseFullIntervalsOnly() =>
         Assert.Equal(new[] { 2, 1 }, Dataset.CountsPerInterval(new double[] { 0, 5, 12, 25 }, 10));
 

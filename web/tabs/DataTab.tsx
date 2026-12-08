@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, exactTime, num, type Data, type Params } from "@/lib/api";
 import { Card, ErrorBox, Tiles } from "@/components/ui";
 import { useLoading } from "@/components/loading";
-import { Histogram } from "@/components/shared";
+import { CdfCard, Histogram } from "@/components/shared";
 
 type Props = { data: Data; params: Params | null; changeData: (d: Data) => Promise<void> };
 
@@ -109,6 +109,14 @@ export function DataTab({ data, params, changeData }: Props) {
           <Histogram title="Inter-arrival times (min)" data={gaps} />
           <Histogram title="Service times (min)" data={data.service} />
         </div>
+      )}
+
+      {params && (
+        <>
+          <p className="note">CDF tables: probability = frequency / n, cumulative = running total. If a random number R falls in a range, the customer gets the value in that row (start of the range included, end not included).</p>
+          <CdfCard title="CDF table: inter-arrival times (min)" data={gaps} />
+          <CdfCard title="CDF table: service times (min)" data={data.service} />
+        </>
       )}
     </>
   );

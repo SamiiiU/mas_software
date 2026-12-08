@@ -11,7 +11,8 @@ import { Histogram, SimSettings, useRunOnOpen, useSimSettings } from "@/componen
 type Props = { data: Data; params: Params | null };
 type SimulateAnswer = { draws: Draw[]; result: Sim; repeats: boolean; zeroTimes: number; priorities: PriorityDraw[] | null };
 
-const MAX_ROWS = 200; // tables show this many rows
+const MAX_ROWS = 200;       // tables show this many rows
+const PRIORITY_SEED = 2468; // starting number of the priority random numbers
 
 // "08:00" -> 480 minutes; "" -> null; anything else -> error
 function readOpening(text: string): number | null {
@@ -27,7 +28,7 @@ export function SimulationTab({ data, params }: Props) {
   const [opening, setOpening] = useState("08:00");
   const [discipline, setDiscipline] = useState("fcfs"); // "fcfs" or "priority"
   const [levels, setLevels] = useState("3");
-  const [prioritySeed, setPrioritySeed] = useState("2468");
+  // Priorities use their own LCG numbers with a fixed seed, so a run can be repeated exactly
   const [priorityDraws, setPriorityDraws] = useState<PriorityDraw[]>([]);
   const [sim, setSim] = useState<Sim | null>(null);
   const [draws, setDraws] = useState<Draw[]>([]); // the random numbers used
@@ -44,7 +45,7 @@ export function SimulationTab({ data, params }: Props) {
   function prioritySetting() {
     if (discipline !== "priority") return null;
     const lcg = settings.request().arrivalLcg;
-    return { levels: whole(levels, "Priority levels"), lcg: { ...lcg, seed: whole(prioritySeed, "Priority seed") } };
+    return { levels: whole(levels, "Priority levels"), lcg: { ...lcg, seed: PRIORITY_SEED } };
   }
   const disciplineText = discipline === "priority" ? `Priority (${levels} levels, 1 = highest)` : "FCFS";
 
@@ -87,7 +88,7 @@ export function SimulationTab({ data, params }: Props) {
           <Field label="Servers" value={settings.form.c} onChange={settings.set("c")} />
           {source === "data" && <Field label="Opening time" value={opening} onChange={setOpening} />}
           <Select label="Queue discipline" value={discipline} onChange={setDiscipline} options={[["fcfs", "Without priority (FCFS)"], ["priority", "With priority (non-preemptive)"]]} />
-          {discipline === "priority" && <><Field label="Priority levels" value={levels} onChange={setLevels} /><Field label="Priority seed" value={prioritySeed} onChange={setPrioritySeed} /></>}
+          {discipline === "priority" && <><Field label="Priority levels" value={levels} onChange={setLevels} /></>}
         </div>
         {discipline === "priority" && <p className="note">Each customer gets a priority from its own LCG numbers: 1 + floor(R x levels). 1 is the highest. A customer in service is never interrupted.</p>}
         {source === "random" && <SimSettings settings={settings} />}

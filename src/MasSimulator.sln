@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mas.Tests", "Mas.Tests\Mas.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mas.Web", "Mas.Web\Mas.Web.csproj", "{F9168558-8110-4A51-8508-01027E8B33AF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mas.Desktop", "Mas.Desktop\Mas.Desktop.csproj", "{CC2471DE-6A02-45CC-90BC-E2C1724E157D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{F9168558-8110-4A51-8508-01027E8B33AF}.Release|x64.Build.0 = Release|Any CPU
 		{F9168558-8110-4A51-8508-01027E8B33AF}.Release|x86.ActiveCfg = Release|Any CPU
 		{F9168558-8110-4A51-8508-01027E8B33AF}.Release|x86.Build.0 = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|x64.Build.0 = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Debug|x86.Build.0 = Debug|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|x64.ActiveCfg = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|x64.Build.0 = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|x86.ActiveCfg = Release|Any CPU
+		{CC2471DE-6A02-45CC-90BC-E2C1724E157D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

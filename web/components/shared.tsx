@@ -1,8 +1,8 @@
 "use client";
 // Pieces used by more than one tab.
 import { useEffect, useState } from "react";
-import { api, short, val, whole, type Bin, type Params } from "@/lib/api";
-import { Card, Field, Select } from "@/components/ui";
+import { api, short, val, whole, type Bin, type CdfRow, type Params } from "@/lib/api";
+import { Card, Field, Select, Table } from "@/components/ui";
 import { Bars } from "@/components/charts";
 
 // Runs once when a tab opens, so results and graphs appear straight away
@@ -29,6 +29,30 @@ export function Histogram({ title, data }: { title: string; data: number[] }) {
     <Card title={title}>
       {bins.length
         ? <Bars label={title} data={bins.map((x) => ({ Bin: x.class, Count: x.count }))} x="Bin" series={["Count"]} />
+        : <p className="note">No data to show.</p>}
+    </Card>
+  );
+}
+
+// A CDF (cumulative probability) table card. The numbers are calculated in C#.
+export function CdfCard({ title, data }: { title: string; data: number[] }) {
+  const [rows, setRows] = useState<CdfRow[]>([]);
+  const key = JSON.stringify(data);
+  useEffect(() => {
+    let active = true;
+    api<CdfRow[]>("cdf", { data: JSON.parse(key), classes: 0 })
+      .then((r) => { if (active) setRows(r); })
+      .catch(() => { if (active) setRows([]); });
+    return () => { active = false; };
+  }, [key]);
+  const f = (x: number) => x.toFixed(4);
+  return (
+    <Card title={title}>
+      {rows.length
+        ? <Table
+            head={["Value", "Frequency", "Probability", "Cumulative (CDF)", "Random number range"]}
+            rows={rows.map((r) => [r.value, r.frequency, f(r.probability), f(r.cumulative), `${f(r.rFrom)} - ${f(r.rTo)}`])}
+          />
         : <p className="note">No data to show.</p>}
     </Card>
   );

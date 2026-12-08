@@ -34,6 +34,9 @@ app.MapGet("/api/sample", () => CsvData.Parse(File.ReadAllText(Path.Combine(AppC
 app.MapPost("/api/csv", (TextInput q) => CsvData.Parse(q.Text ?? ""));
 app.MapPost("/api/analyse", (DataInput q) => Dataset.Analyse(q.Arrivals, q.Service));
 
+// CDF table of any list of times
+app.MapPost("/api/cdf", (HistInput q) => CdfTable.Build(q.Data ?? []));
+
 // ===== Queuing models =====
 // Each model answers on its own, so one unstable model does not hide the others
 app.MapPost("/api/models", (ModelInput q) => new[]

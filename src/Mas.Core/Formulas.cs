@@ -121,6 +121,14 @@ public static class Formulas
     public const string TextLqFromWq = "Lq = Lambda Wq";
     public static double LqFromWq(double lambda, double wq) => lambda * wq;
 
+    // ===== CDF table =====
+
+    // Probability = frequency / n
+    public static double Probability(int frequency, int n) => (double)frequency / n;
+
+    // Cumulative probability (CDF) = previous cumulative + this probability
+    public static double Cumulative(double previous, double probability) => previous + probability;
+
     // ===== 4. Chi-square goodness of fit =====
 
     // Uniform: class width = (b - a) / k,  expected = n / k
