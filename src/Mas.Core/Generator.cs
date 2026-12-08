@@ -1,8 +1,9 @@
 // Makes random arrival and service times from LCG numbers, and runs simulation replications for Compare.
 namespace Mas.Core;
 
-// Kind is "poisson" (exponential times), "uniform" or "normal". Cv is not used by poisson.
-public record TimeSetting(string Kind, double Mean, double Cv);
+// Kind is "poisson" (exponential times), "uniform" or "normal".
+// Poisson uses Mean; Normal uses Mean and Cv; Uniform uses A (minimum) and B (maximum).
+public record TimeSetting(string Kind, double Mean, double Cv, double A = 0, double B = 0);
 public record LcgSetting(long Seed, long A = 16807, long C = 0, long M = 2147483647);
 // Priority is optional: Levels = number of priority levels, Lcg = its own random stream
 public record PrioritySetting(int Levels, LcgSetting Lcg);
@@ -56,20 +57,36 @@ public static class Generator
     public static bool Repeats(DrawRow[] d) =>
         d.Select(x => x.XArrival).Distinct().Count() < d.Length || d.Select(x => x.XService).Distinct().Count() < d.Length;
 
-    static double Time(TimeSetting t, double r)
+    // Mean and C of a time setting (Uniform: worked out from a and b). Used by Compare.
+    public static double MeanOf(TimeSetting t) { Check(t); return t.Kind == "uniform" ? Formulas.UniformMean(t.A, t.B) : t.Mean; }
+    public static double CvOf(TimeSetting t)
     {
+        Check(t);
+        if (t.Kind == "poisson") return 1;
+        return t.Kind == "uniform" ? Formulas.CoefficientOfVariation(Formulas.UniformSd(t.A, t.B), Formulas.UniformMean(t.A, t.B)) : t.Cv;
+    }
+
+    static void Check(TimeSetting t)
+    {
+        if (t.Kind == "uniform")
+        {
+            if (!(t.A >= 0 && t.B > t.A && t.B <= 1e6)) throw new ArgumentException("Uniform needs a of 0 or more and b bigger than a (up to 1,000,000).");
+            return;
+        }
+        if (t.Kind != "poisson" && t.Kind != "normal") throw new ArgumentException($"Unknown time type: {t.Kind}");
         if (!(t.Mean >= 1e-6 && t.Mean <= 1e6)) throw new ArgumentException("Mean times must be between 0.000001 and 1,000,000.");
         if (!(t.Cv >= 0 && t.Cv <= 100)) throw new ArgumentException("Ca and Cs must be between 0 and 100.");
-        switch (t.Kind)
+    }
+
+    static double Time(TimeSetting t, double r)
+    {
+        Check(t);
+        return t.Kind switch
         {
-            case "poisson": return Formulas.ExponentialTime(t.Mean, r);
-            case "normal": return Formulas.NormalTime(t.Mean, t.Cv, r);
-            case "uniform":
-                double half = Formulas.UniformHalfWidth(t.Mean, t.Cv);
-                if (half > t.Mean) throw new ArgumentException("Uniform needs C of 0.577 or less, otherwise times would be negative.");
-                return Formulas.UniformTime(t.Mean - half, t.Mean + half, r);
-            default: throw new ArgumentException($"Unknown time type: {t.Kind}");
-        }
+            "poisson" => Formulas.ExponentialTime(t.Mean, r),
+            "normal" => Formulas.NormalTime(t.Mean, t.Cv, r),
+            _ => Formulas.UniformTime(t.A, t.B, r),     // uniform: a + (b - a) R
+        };
     }
 
     // Runs the simulation several times and compares the averages with the formula

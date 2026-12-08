@@ -121,8 +121,7 @@ dotnet run --no-launch-profile --urls http://localhost:5199
 ```
 BUILD_DESKTOP.bat        Build the desktop app into desktop/MAS_Simulator.exe
 RUN_APP.bat              Build and run in the browser
-data/                    Sample dataset and older Excel results
-docs/                    Older report
+data/                    Sample dataset (Hospital_Dataset.csv) and the older Excel workbook
 src/
   Mas.Core/              All calculations
     Formulas.cs            EVERY formula, with comments
@@ -147,7 +146,6 @@ web/                     Next.js screens (display only)
   lib/api.ts               Calls to the C# program
 gui/ + RUN_SIMULATOR.bat Small WPF formula calculator (QueuingSimulator.exe): the 6 models
                          with steps only, no simulation or graphs. Same results as the main app
-console_version/         OLDEST version (console), kept for reference
 ```
 
 ### How to change things
@@ -200,7 +198,7 @@ records at the end of `Program.cs`.
 | M/G/c | Wq(M/M/c) x (1 + Cs^2) / 2, approximation (formula sheet) |
 | G/G/c | Wq(M/M/c) x (Ca^2 + Cs^2) / 2, approximation (formula sheet) |
 | Random numbers | LCG: X(n+1) = (aX + c) mod m |
-| Times | Poisson (exponential times), Uniform, Normal |
+| Times | Poisson (exponential times), Uniform U(a, b) with a and b entered, Normal |
 | DES | Event list, one queue, c servers; FCFS or non-preemptive priority (1 = highest) |
 
 ### Deployment
@@ -221,7 +219,7 @@ program must start from inside `publish`. It stores no uploaded data.
 
 **Done:** six screens (Data, Chi-square, Models, Simulation, Compare, About), all six
 models, chi-square, LCG, DES with and without priority, Gantt charts, graphs (wait,
-inter-arrival vs time, turnaround, queue length), CDF tables, animations, light theme, desktop app, 30 automated tests.
+inter-arrival vs time, turnaround, queue length), CDF tables, animations, light theme, desktop app, 31 automated tests.
 
 **Left:** hosting, final report.
 
@@ -232,6 +230,6 @@ inter-arrival vs time, turnaround, queue length), CDF tables, animations, light 
   until it is.
 - Normal times below 0 become 0, which shifts averages when Ca or Cs is large.
 - The formulas assume a steady state; seven sample customers arrive before opening time.
-- The older Excel workbook and Word report use Kingman for G/G/1, so their G/G/1 results
-  differ from the app, which uses Marchal.
+- The older Excel workbook uses Kingman for G/G/1, so its G/G/1 result differs from the app,
+  which uses Marchal.
 - Paths in the README files of the older versions may be out of date.

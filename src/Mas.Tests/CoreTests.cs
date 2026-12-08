@@ -79,6 +79,19 @@ public class CoreTests
         Assert.Equal(p.Cs, Formulas.CvFromSd(p.SdService, p.Mu), 12);
     }
 
+    // Uniform times use a and b directly
+    [Fact]
+    public void Uniform_UsesAandB()
+    {
+        var u = new TimeSetting("uniform", 0, 0, 5, 14);
+        Assert.Equal(9.5, Generator.MeanOf(u), 12);
+        Assert.Equal((9 / Math.Sqrt(12)) / 9.5, Generator.CvOf(u), 12);
+        var d = Generator.Generate(2000, u, u, new Lcg(1), new Lcg(2));
+        Assert.All(d, x => Assert.InRange(x.Service, 5, 14));
+        Assert.InRange(d.Average(x => x.Service), 9.3, 9.7);
+        Assert.Throws<ArgumentException>(() => Generator.MeanOf(new TimeSetting("uniform", 0, 0, 8, 3)));
+    }
+
     [Fact]
     public void LittlesLaw()
     {

@@ -60,6 +60,12 @@ export function CdfCard({ title, data }: { title: string; data: number[] }) {
 
 // ---------- Simulation settings (used by Simulation and Compare) ----------
 
+// Start value for Uniform a or b: mean -/+ sqrt(3) x SD (same mean and SD as the data), a not below 0
+function uniformStart(mean: number | undefined, sd: number | undefined, side: number, fallback: number) {
+  if (mean === undefined || sd === undefined) return String(fallback);
+  return String(Number(Math.max(0, mean + side * Math.sqrt(3) * sd).toFixed(2)));
+}
+
 const TIME_TYPES: [string, string][] = [["poisson", "Poisson (M)"], ["normal", "Normal (G)"], ["uniform", "Uniform (G)"]];
 
 export function useSimSettings(params: Params | null, customers: string) {
@@ -67,6 +73,9 @@ export function useSimSettings(params: Params | null, customers: string) {
     n: customers, c: "1", runs: "10",
     arrivalKind: "poisson", arrivalMean: short(params?.meanInterArrival ?? 10), ca: short(params?.ca ?? 1),
     serviceKind: "poisson", serviceMean: short(params?.meanService ?? 8), cs: short(params?.cs ?? 1),
+    // Uniform U(a, b): starts with the range that has the same mean and SD as the data
+    arrivalA: uniformStart(params?.meanInterArrival, params?.sdInterArrival, -1, 5), arrivalB: uniformStart(params?.meanInterArrival, params?.sdInterArrival, 1, 15),
+    serviceA: uniformStart(params?.meanService, params?.sdService, -1, 4), serviceB: uniformStart(params?.meanService, params?.sdService, 1, 12),
     arrivalSeed: "12345", serviceSeed: "987654321", a: "16807", increment: "0", m: "2147483647",
   });
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
@@ -74,13 +83,15 @@ export function useSimSettings(params: Params | null, customers: string) {
   // Turns the text boxes into the numbers the C# program expects (errors if a box is wrong)
   function request() {
     const lcg = (seed: string) => ({ seed: whole(seed, "Seed"), a: whole(form.a, "LCG a"), c: whole(form.increment, "LCG c"), m: whole(form.m, "LCG m") });
-    const time = (kind: string, mean: string, cv: string, name: string) => ({ kind, mean: val(mean, `Mean ${name}`), cv: kind === "poisson" ? 1 : val(cv, `${name} variation`) });
+    const time = (kind: string, mean: string, cv: string, a: string, b: string, name: string) => kind === "uniform"
+      ? { kind, mean: 0, cv: 0, a: val(a, `${name} a`), b: val(b, `${name} b`) }
+      : { kind, mean: val(mean, `Mean ${name}`), cv: kind === "poisson" ? 1 : val(cv, `${name} variation`) };
     return {
       n: whole(form.n, "Customers"),
       c: whole(form.c, "Servers"),
       runs: whole(form.runs, "Replications"),
-      arrival: time(form.arrivalKind, form.arrivalMean, form.ca, "inter-arrival"),
-      service: time(form.serviceKind, form.serviceMean, form.cs, "service"),
+      arrival: time(form.arrivalKind, form.arrivalMean, form.ca, form.arrivalA, form.arrivalB, "Inter-arrival"),
+      service: time(form.serviceKind, form.serviceMean, form.cs, form.serviceA, form.serviceB, "Service"),
       arrivalLcg: lcg(form.arrivalSeed),
       serviceLcg: lcg(form.serviceSeed),
     };
@@ -95,11 +106,15 @@ export function SimSettings({ settings }: { settings: ReturnType<typeof useSimSe
       <div className="row">
         <Field label="Customers" value={form.n} onChange={set("n")} />
         <Select label="Arrival times" value={form.arrivalKind} options={TIME_TYPES} onChange={set("arrivalKind")} />
-        <Field label="Mean inter-arrival" value={form.arrivalMean} onChange={set("arrivalMean")} />
-        {form.arrivalKind !== "poisson" && <Field label="Ca" value={form.ca} onChange={set("ca")} />}
+        {form.arrivalKind === "uniform"
+          ? <><Field label="Inter-arrival a (min)" value={form.arrivalA} onChange={set("arrivalA")} /><Field label="Inter-arrival b (max)" value={form.arrivalB} onChange={set("arrivalB")} /></>
+          : <Field label="Mean inter-arrival" value={form.arrivalMean} onChange={set("arrivalMean")} />}
+        {form.arrivalKind === "normal" && <Field label="Ca" value={form.ca} onChange={set("ca")} />}
         <Select label="Service times" value={form.serviceKind} options={TIME_TYPES} onChange={set("serviceKind")} />
-        <Field label="Mean service" value={form.serviceMean} onChange={set("serviceMean")} />
-        {form.serviceKind !== "poisson" && <Field label="Cs" value={form.cs} onChange={set("cs")} />}
+        {form.serviceKind === "uniform"
+          ? <><Field label="Service a (min)" value={form.serviceA} onChange={set("serviceA")} /><Field label="Service b (max)" value={form.serviceB} onChange={set("serviceB")} /></>
+          : <Field label="Mean service" value={form.serviceMean} onChange={set("serviceMean")} />}
+        {form.serviceKind === "normal" && <Field label="Cs" value={form.cs} onChange={set("cs")} />}
       </div>
       <div className="row">
         <Field label="Arrival seed" value={form.arrivalSeed} onChange={set("arrivalSeed")} />
@@ -108,7 +123,7 @@ export function SimSettings({ settings }: { settings: ReturnType<typeof useSimSe
         <Field label="LCG c" value={form.increment} onChange={set("increment")} />
         <Field label="LCG m" value={form.m} onChange={set("m")} />
       </div>
-      <p className="note">X(n+1) = (a X + c) mod m, R = X / m. Poisson means exponential times: -mean ln(1 - R). Normal: mean + sd Z, with values below 0 set to 0.</p>
+      <p className="note">X(n+1) = (a X + c) mod m, R = X / m. Poisson means exponential times: -mean ln(1 - R). Uniform: a + (b - a) R. Normal: mean + sd Z, with values below 0 set to 0.</p>
     </>
   );
 }

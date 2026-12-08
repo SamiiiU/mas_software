@@ -182,6 +182,10 @@ public static class Formulas
     // Uniform with this mean and CV:  half width = sqrt(3) CV mean
     public static double UniformHalfWidth(double mean, double cv) => Math.Sqrt(3) * cv * mean;
 
+    // Uniform U(a, b):  mean = (a + b) / 2,  sd = (b - a) / sqrt(12),  C = sd / mean
+    public static double UniformMean(double a, double b) => (a + b) / 2;
+    public static double UniformSd(double a, double b) => (b - a) / Math.Sqrt(12);
+
     // Normal time:  mean + sd Z,  sd = CV mean.  Z comes from R (Math.NET library).
     // A time cannot be negative, so values below 0 become 0.
     public static double NormalTime(double mean, double cv, double r)

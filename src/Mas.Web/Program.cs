@@ -89,9 +89,9 @@ app.MapPost("/api/simulate", (SimInput q) =>
 // Compare: several simulation runs against the matching formula
 app.MapPost("/api/compare", (SimInput q) =>
 {
-    double lambda = Formulas.Rate(q.Arrival.Mean), mu = Formulas.Rate(q.Service.Mean);
+    double lambda = Formulas.Rate(Generator.MeanOf(q.Arrival)), mu = Formulas.Rate(Generator.MeanOf(q.Service));
     bool ma = q.Arrival.Kind == "poisson", ms = q.Service.Kind == "poisson";
-    double ca = ma ? 1 : q.Arrival.Cv, cs = ms ? 1 : q.Service.Cv;
+    double ca = Generator.CvOf(q.Arrival), cs = Generator.CvOf(q.Service);
     // pick the model that matches the chosen time types
     QueuingResult f = (ma, ms, q.C) switch
     {
