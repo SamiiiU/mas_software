@@ -24,10 +24,10 @@ public static class QueuingModels
     public static QueuingResult MG1(double lambda, double mu, double cs)
     {
         double rho = Check(lambda, mu, 1, 1, cs);
-        double varS = Formulas.ServiceVariance(cs, mu);
+        double sigma = Formulas.ServiceSd(cs, mu), varS = Formulas.ServiceVariance(cs, mu);
         double lq = Formulas.LqMG1(lambda, varS, rho);
-        var steps = new List<string> { RhoStep(lambda, mu, 1, rho), $"Var(S) = (Cs / Mu)^2 = ({F(cs)} / {F(mu)})^2 = {F(varS)}" };
-        return FromLq("M/G/1", lambda, mu, 1, rho, lq, false, steps, Formulas.TextMG1, Formulas.WorkMG1(lambda, varS, rho));
+        var steps = new List<string> { RhoStep(lambda, mu, 1, rho), $"Sigma = Cs / Mu = {F(cs)} / {F(mu)} = {F(sigma)},  Sigma^2 = Var(S) = {F(varS)}" };
+        return FromLq("M/G/1", lambda, mu, 1, rho, lq, false, steps, Formulas.TextMG1, Formulas.WorkMG1(lambda, sigma, rho));
     }
 
     // G/G/1 (Marchal approximation)

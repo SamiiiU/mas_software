@@ -143,6 +143,8 @@ web/                     Next.js screens (display only)
   components/              Shared pieces: ui (boxes, tables), charts, gantt,
                            loading screen, shared (settings, histogram)
   lib/api.ts               Calls to the C# program
+gui/ + RUN_SIMULATOR.bat Small WPF formula calculator (QueuingSimulator.exe): the 6 models
+                         with steps only, no simulation or graphs. Same results as the main app
 console_version/         OLDEST version (console), kept for reference
 ```
 

@@ -55,13 +55,14 @@ public static class Formulas
     public const string TextP0MM1 = "P0 = 1 - Rho";
     public static double P0MM1(double rho) => 1 - rho;
 
-    // Var(S) = (Cs / Mu)^2
-    public static double ServiceVariance(double cs, double mu) => Math.Pow(cs / mu, 2);
+    // Sigma = standard deviation of service time = Cs / Mu;  Var(S) = Sigma^2
+    public static double ServiceSd(double cs, double mu) => cs / mu;
+    public static double ServiceVariance(double cs, double mu) => Math.Pow(ServiceSd(cs, mu), 2);
 
-    // M/G/1 (Pollaczek-Khinchine):  Lq = (Lambda^2 Var(S) + Rho^2) / (2 (1 - Rho))
-    public const string TextMG1 = "Lq = (Lambda^2 Var(S) + Rho^2) / (2 (1 - Rho))";
-    public static string WorkMG1(double lambda, double varS, double rho) =>
-        $"({N(lambda)}^2 x {N(varS)} + {N(rho)}^2) / (2 (1 - {N(rho)}))";
+    // M/G/1 (Pollaczek-Khinchine):  Lq = (Lambda^2 Sigma^2 + Rho^2) / (2 (1 - Rho)),  Sigma^2 = Var(S)
+    public const string TextMG1 = "Lq = (Lambda^2 Sigma^2 + Rho^2) / (2 (1 - Rho))";
+    public static string WorkMG1(double lambda, double sigma, double rho) =>
+        $"({N(lambda)}^2 x {N(sigma)}^2 + {N(rho)}^2) / (2 (1 - {N(rho)}))";
     public static double LqMG1(double lambda, double varS, double rho) =>
         (lambda * lambda * varS + rho * rho) / (2 * (1 - rho));
 
