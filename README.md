@@ -234,7 +234,8 @@ inter-arrival vs time, turnaround, queue length), CDF tables, animations, light 
   which uses Marchal.
 - Paths in the README files of the older versions may be out of date.
 
-  **Group Members (Seat Number Wise)**
+  
+## Group Members (Seat Number Wise)
   
 - Aaisha Iqbal | B23110006001
 
